@@ -46,9 +46,15 @@ def test_defaults_keep_the_keys_tempera_has_always_had():
         "win.tool::fill": ["f"],
         "win.tool::picker": ["k"],
         "win.tool::select": ["s"],
+        "win.rotate-cw": ["<Control><Alt>r"],
+        "win.rotate-ccw": ["<Control><Shift>r"],
+        "window.close": ["<Control>w"],
+        "win.pick-from-screen": [],
     }
     for action, keys in expected.items():
         assert shortcuts.keys_for(action) == keys
+    # Listed, so that it can be given a key, though it has none to start with.
+    assert "win.pick-from-screen" in shortcuts.SHORTCUTS
 
 
 def test_default_keys_are_unique_and_usable():
