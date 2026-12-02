@@ -23,6 +23,7 @@ from tempera.file_io import (
     format_of_filter,
     image_filters,
     load_document,
+    picked_format,
     save_document,
     with_default_extension,
     with_format,
@@ -214,6 +215,27 @@ def test_a_format_picked_in_the_dialog_renames_the_file(name, image_format, expe
     assert with_format(gio_file(f"/tmp/{name}"), image_format).get_basename() == expected
 
 
+
+@pytest.mark.parametrize(
+    "typed, suggested, picked, expected",
+    [
+        # The suggested extension left as it was: the list decides.
+        ("art.png", "Untitled.png", "jxl", "jxl"),
+        ("Art.PNG", "art.png", "jpeg", "jpeg"),
+        # Nothing Tempera writes typed: the list decides.
+        ("art", "art.png", "jpeg", "jpeg"),
+        ("art.gif", "art.png", "png", "png"),
+        # Another extension Tempera writes typed: the name decides.
+        ("scan.tiff", "Untitled.png", "png", None),
+        ("photo.jpg", "photo.png", "png", None),
+        ("photo.jpg", "photo.png", "jpeg", None),
+        # No single format picked: the name decides, as before.
+        ("art.bmp", "art.png", None, None),
+    ],
+)
+def test_a_typed_extension_tempera_writes_wins_over_the_list(typed, suggested, picked, expected):
+    assert picked_format(gio_file(f"/tmp/{typed}"), suggested, picked) == expected
+
 class ChooserStandIn:
     """Gtk.FileChooserNative, answering as soon as it is shown as a person would."""
 
@@ -299,6 +321,23 @@ def test_save_as_goes_by_the_name_when_no_single_format_was_picked(window, tmp_p
     wait_until_idle(window)
     assert (tmp_path / "art.bmp").read_bytes().startswith(b"BM")
 
+
+
+def test_save_as_keeps_an_extension_typed_over_the_one_suggested(window, tmp_path, chooser):
+    chooser(tmp_path / "scan.bmp", "PNG image")
+    window._save_as()
+    wait_until_idle(window)
+    assert (tmp_path / "scan.bmp").read_bytes().startswith(b"BM")
+    assert not (tmp_path / "scan.png").exists()
+    assert window.canvas.document.file.get_basename() == "scan.bmp"
+
+
+def test_export_keeps_an_extension_typed_over_the_one_suggested(window, tmp_path, chooser):
+    chooser(tmp_path / "copy.bmp", "JPEG image")
+    window._export_as()
+    wait_until_idle(window)
+    assert (tmp_path / "copy.bmp").read_bytes().startswith(b"BM")
+    assert not (tmp_path / "copy.jpg").exists()
 
 def test_cancelling_the_dialog_saves_nothing(window, tmp_path, chooser):
     chooser(None, "Images")
