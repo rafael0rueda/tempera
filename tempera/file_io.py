@@ -280,6 +280,22 @@ def with_format(file: Gio.File, image_format: str) -> Gio.File:
     return file.get_parent().get_child(name + extension)
 
 
+def picked_format(chosen: Gio.File, suggested: str, filter_format: str | None) -> str | None:
+    """The format the save window asks for: the one picked in its list, unless the
+    name was given another extension that Tempera writes.
+
+    The window cannot change the name when a format is picked, so a name still
+    ending as `suggested` did is taken to follow the list, while one typed with a
+    different extension, such as "scan.tiff" with "PNG image" picked, is taken at
+    its word rather than quietly saved as "scan.png".
+    """
+    if filter_format is None or format_for(chosen) is None:
+        return filter_format
+    if _extension(chosen) == os.path.splitext(suggested)[1].lower():
+        return filter_format
+    return None
+
+
 def with_default_extension(
     file: Gio.File, layered: bool = False, chosen_format: str | None = None
 ) -> Gio.File:

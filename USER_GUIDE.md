@@ -249,7 +249,8 @@ that can no longer be opened is taken off the list when you pick it.
 
 Saving writes OpenRaster, PNG, JPEG, JPEG XL, BMP, TIFF, WebP or ICO, picked by the file
 extension, or by the format chosen in the save window's list: choosing **JPEG image**
-there saves a JPEG, and changes the name to match. Only OpenRaster keeps the layers, with their names, order, opacity and
+there saves a JPEG, and changes the name to match. A name typed with another of those
+extensions, say `scan.tiff`, is kept as it is, whatever the list shows. Only OpenRaster keeps the layers, with their names, order, opacity and
 whether they show; GIMP, Krita and MyPaint open it too. The other formats get the picture
 as it shows, every visible layer merged, so the first time a picture with layers is
 saved that way Tempera asks: **Save Flattened** goes ahead, and does not ask again for

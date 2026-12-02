@@ -20,6 +20,7 @@ from ..file_io import (
     format_of_filter,
     image_filters,
     load_document_async,
+    picked_format,
     save_as_name,
     save_document_async,
     with_default_extension,
@@ -240,7 +241,9 @@ class FilesMixin:
         def on_response(dialog, response: int) -> None:
             self._save_chooser = None
             if response == Gtk.ResponseType.ACCEPT:
-                on_chosen(dialog.get_file(), format_of_filter(dialog.get_filter()))
+                chosen = dialog.get_file()
+                picked = format_of_filter(dialog.get_filter())
+                on_chosen(chosen, picked_format(chosen, name, picked))
             dialog.destroy()
 
         dialog.connect("response", on_response)
