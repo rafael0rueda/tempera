@@ -5,11 +5,14 @@
 install list only shows up as a crash in the installed app. Catch it here."""
 
 import json
+import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import gi
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "tempera"
@@ -213,6 +216,31 @@ def test_the_build_compiles_the_jpeg_xl_helper_and_tells_the_app_where_it_is():
     launcher = (PACKAGE / "tempera.in").read_text(encoding="utf-8")
     assert f"'{jxl.ENVIRONMENT}', '@JXL@'" in launcher
     assert "native/tempera_jxl.c" in (ROOT / "build-aux" / "build_native.sh").read_text()
+
+
+def test_the_jpeg_xl_helper_is_only_built_against_libjxl_0_9_or_newer():
+    """JxlEncoderDistanceFromQuality() came in 0.9: built against an older libjxl,
+    the helper would not compile, and that would stop the whole build."""
+    build = (ROOT / "native" / "meson.build").read_text(encoding="utf-8")
+    for name in ("libjxl", "libjxl_threads"):
+        assert f"dependency('{name}', version: '>=0.9', required: false)" in build
+
+
+@pytest.mark.skipif(shutil.which("pkg-config") is None, reason="needs pkg-config")
+@pytest.mark.parametrize(("version", "built"), [("0.7.0", False), ("0.9.0", True)])
+def test_build_native_leaves_the_jpeg_xl_helper_out_for_an_old_libjxl(tmp_path, version, built):
+    for name in ("libjxl", "libjxl_threads"):
+        (tmp_path / f"{name}.pc").write_text(
+            f"Name: {name}\nDescription: test\nVersion: {version}\nLibs:\nCflags:\n"
+        )
+    # `true` stands in for the compiler, so nothing is written to the source tree.
+    environment = {**os.environ, "CC": "true", "PKG_CONFIG_LIBDIR": str(tmp_path)}
+    environment.pop("PKG_CONFIG_PATH", None)
+    result = subprocess.run(
+        ["sh", str(ROOT / "build-aux" / "build_native.sh")],
+        env=environment, capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    assert ("Built tempera/tempera_jxl.so" in result.stdout) is built
 
 
 def test_the_build_installs_translations_and_tells_the_app_where_they_are():

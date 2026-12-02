@@ -16,10 +16,10 @@ if native_built
 endif
 
 # Writing JPEG XL: see tempera_jxl.c. Kept apart because it needs libjxl, and
-# built only where that is there; the app then opens the format but does not
-# write it.
-libjxl = dependency('libjxl', required: false)
-libjxl_threads = dependency('libjxl_threads', required: false)
+# built only where that is there, at 0.9 or newer for JxlEncoderDistanceFromQuality;
+# elsewhere the app opens the format but does not write it.
+libjxl = dependency('libjxl', version: '>=0.9', required: false)
+libjxl_threads = dependency('libjxl_threads', version: '>=0.9', required: false)
 jxl_built = native_built and libjxl.found() and libjxl_threads.found()
 if jxl_built
   jxl_module = shared_module('tempera_jxl',

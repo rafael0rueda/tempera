@@ -16,6 +16,13 @@
 #include <jxl/color_encoding.h>
 #include <jxl/encode.h>
 #include <jxl/thread_parallel_runner.h>
+#include <jxl/version.h>
+
+/* JxlEncoderDistanceFromQuality() came in 0.9; meson and build_native.sh look
+ * for that version, and this says so to anyone building it another way. */
+#if JPEGXL_NUMERIC_VERSION < JPEGXL_COMPUTE_NUMERIC_VERSION(0, 9, 0)
+#error "Writing JPEG XL needs libjxl 0.9 or newer"
+#endif
 
 /* Raised whenever a call below changes what it takes or what it gives back:
  * tempera/jxl.py will not use one built from older source than its own. */
