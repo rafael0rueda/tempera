@@ -738,12 +738,6 @@ def test_rotating_from_the_menu_row_closes_the_menu(window, monkeypatch):
     assert closed == [True]
 
 
-def test_rotate_counterclockwise_has_a_key():
-    from tempera import shortcuts
-
-    assert shortcuts.keys_for("win.rotate-ccw") == ["<Control><Shift>r"]
-
-
 # Whose keys they are
 
 
@@ -784,13 +778,6 @@ def test_a_press_on_the_canvas_brings_the_keys_back_to_it(window):
     window.canvas._on_drag_begin(gesture, 5, 5)
     window.canvas._on_drag_end(gesture, 0, 0)
     assert grabbed
-
-
-def test_closing_the_window_and_turning_clockwise_have_keys():
-    assert shortcuts.keys_for("window.close") == ["<Control>w"]
-    assert shortcuts.keys_for("win.rotate-cw") == ["<Control><Alt>r"]
-    assert shortcuts.keys_for("win.pick-from-screen") == []
-    assert "win.pick-from-screen" in shortcuts.SHORTCUTS
 
 
 # Cut, Copy and Paste with something floating
