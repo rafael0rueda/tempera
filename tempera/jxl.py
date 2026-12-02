@@ -25,7 +25,7 @@ ENVIRONMENT = "TEMPERA_JXL"
 LIBRARY_NAME = "tempera_jxl.so"
 # What tempera_jxl_version() in the C says of the calls below; one built from
 # other source is left alone.
-VERSION = 1
+VERSION = 2
 
 
 def _load() -> ctypes.CDLL | None:
@@ -45,7 +45,7 @@ def _load() -> ctypes.CDLL | None:
             number = ctypes.c_int
             library.tempera_jxl_encode.restype = number
             library.tempera_jxl_encode.argtypes = (
-                ctypes.c_char_p, number, number, number,
+                ctypes.c_char_p, ctypes.c_size_t, number, number, number,
                 ctypes.POINTER(bytes_out), ctypes.POINTER(ctypes.c_size_t),
             )  # fmt: skip
             library.tempera_jxl_free.restype = None
@@ -69,14 +69,23 @@ def available() -> bool:
 def encode(pixbuf: GdkPixbuf.Pixbuf, quality: int) -> bytes | None:
     """A picture as a JPEG XL file, or None when it could not be encoded.
 
-    The pixbuf has to have an alpha channel, as one made from a surface does:
-    its rows are then exactly four bytes a pixel, with nothing between them.
-    A `quality` of 100 keeps every pixel exactly.
+    The helper reads four bytes a pixel, with nothing between the rows, as in a
+    pixbuf made from a surface; any other kind, say one without an alpha channel,
+    is not handed to it. A `quality` of 100 keeps every pixel exactly.
     """
+    width, height = pixbuf.get_width(), pixbuf.get_height()
+    if not (
+        pixbuf.get_has_alpha()
+        and pixbuf.get_n_channels() == 4
+        and pixbuf.get_bits_per_sample() == 8
+        and pixbuf.get_rowstride() == width * 4
+    ):
+        return None
+    pixels = pixbuf.read_pixel_bytes().get_data()
     encoded = ctypes.POINTER(ctypes.c_ubyte)()
     size = ctypes.c_size_t()
     failed = library.tempera_jxl_encode(
-        pixbuf.read_pixel_bytes().get_data(), pixbuf.get_width(), pixbuf.get_height(), quality,
+        pixels, len(pixels), width, height, quality,
         ctypes.byref(encoded), ctypes.byref(size),
     )  # fmt: skip
     if failed:

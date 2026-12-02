@@ -29,7 +29,7 @@
 int
 tempera_jxl_version (void)
 {
-    return 1;
+    return 2;
 }
 
 static int
@@ -124,18 +124,24 @@ encode (JxlEncoder *encoder, const uint8_t *pixels, int width, int height, int q
 }
 
 /* Encode a picture of straight (not premultiplied) RGBA bytes, its rows one
- * straight after another. A `quality` of 1 to 99 follows libjxl's scale, close
- * to a JPEG's; 100 keeps every pixel exactly. Returns 0 with the file in
- * `encoded`, for tempera_jxl_free(), or -1. */
+ * straight after another: `length` bytes, which has to be exactly four a pixel,
+ * or nothing is read. A `quality` of 1 to 99 follows libjxl's scale, close to a
+ * JPEG's; 100 keeps every pixel exactly. Returns 0 with the file in `encoded`,
+ * for tempera_jxl_free(), or -1. */
 int
-tempera_jxl_encode (const uint8_t *pixels, int width, int height, int quality,
+tempera_jxl_encode (const uint8_t *pixels, size_t length, int width, int height, int quality,
                     uint8_t **encoded, size_t *encoded_size)
 {
-    JxlEncoder *encoder = JxlEncoderCreate (NULL);
-    void *runner = JxlThreadParallelRunnerCreate (NULL,
-                                                  JxlThreadParallelRunnerDefaultNumWorkerThreads ());
+    JxlEncoder *encoder;
+    void *runner;
     int result = -1;
 
+    if (pixels == NULL || width <= 0 || height <= 0 || length != (size_t) width * height * 4)
+        return -1;
+
+    encoder = JxlEncoderCreate (NULL);
+    runner = JxlThreadParallelRunnerCreate (NULL,
+                                            JxlThreadParallelRunnerDefaultNumWorkerThreads ());
     if (encoder != NULL && runner != NULL
         && JxlEncoderSetParallelRunner (encoder, JxlThreadParallelRunner, runner) == JXL_ENC_SUCCESS)
         result = encode (encoder, pixels, width, height, quality, encoded, encoded_size);
