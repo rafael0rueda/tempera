@@ -15,7 +15,7 @@ import cairo
 import pytest
 from gi.repository import Adw, GdkPixbuf, Gio, GLib, Gtk
 
-from tempera import jxl
+from tempera import file_io, jxl
 from tempera.document import Document, new_surface
 from tempera.file_io import (
     OPEN_MIME_TYPES,
@@ -24,6 +24,7 @@ from tempera.file_io import (
     image_filters,
     load_document,
     picked_format,
+    readable_mime_types,
     save_document,
     with_default_extension,
     with_format,
@@ -182,6 +183,57 @@ def test_a_helper_from_other_source_is_left_alone(monkeypatch):
     monkeypatch.setattr(jxl, "VERSION", jxl.VERSION + 1)
     assert jxl._load() is None
 
+
+
+# Without a reader for it
+
+
+@needs_helper
+def test_jpeg_xl_is_said_to_be_readable_exactly_when_it_opens(tmp_path):
+    path = tmp_path / "art.jxl"
+    save_document(detailed_document(16), gio_file(path), quality=90)
+    try:
+        load_document(gio_file(path))
+        opens = True
+    except GLib.Error:
+        opens = False
+    assert file_io.reads_jxl() is opens
+    assert ("image/jxl" in readable_mime_types()) is opens
+
+
+def test_without_a_reader_jpeg_xl_is_not_offered_for_opening(monkeypatch):
+    monkeypatch.setattr(file_io, "reads_jxl", lambda: False)
+    assert "image/jxl" not in readable_mime_types()
+    assert "image/png" in readable_mime_types()
+    _name, rules = image_filters().get_item(0).to_gvariant().unpack()
+    assert {pattern for _kind, pattern in rules} == set(OPEN_MIME_TYPES) - {"image/jxl"}
+    # The desktop file still lists it: the Flatpak, and GNOME, have a reader.
+    assert "image/jxl" in OPEN_MIME_TYPES
+
+
+@pytest.mark.parametrize("container", [False, True])
+def test_without_a_reader_a_jpeg_xl_file_says_so(monkeypatch, tmp_path, container):
+    monkeypatch.setattr(file_io, "reads_jxl", lambda: False)
+    path = tmp_path / "art.jxl"
+    path.write_bytes(file_io.JXL_SIGNATURES[container] + bytes(64))
+    with pytest.raises(GLib.Error, match="no reader for JPEG XL"):
+        load_document(gio_file(path))
+
+
+@needs_helper
+def test_without_a_reader_a_saved_jpeg_xl_file_says_so(monkeypatch, tmp_path):
+    path = tmp_path / "art.jxl"
+    save_document(detailed_document(16), gio_file(path), quality=90)
+    monkeypatch.setattr(file_io, "reads_jxl", lambda: False)
+    with pytest.raises(GLib.Error, match="no reader for JPEG XL"):
+        load_document(gio_file(path))
+
+
+def test_without_a_reader_other_images_still_open(monkeypatch, tmp_path):
+    monkeypatch.setattr(file_io, "reads_jxl", lambda: False)
+    path = tmp_path / "art.png"
+    save_document(Document(new_surface(4, 4, RED)), gio_file(path))
+    assert pixel_at(load_document(gio_file(path)).surface, 1, 1) == (255, 0, 0, 255)
 
 # Choosing a format in the dialog
 
