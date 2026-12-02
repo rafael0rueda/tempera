@@ -20,6 +20,7 @@ from tempera.file_io import (
     load_document,
     load_document_async,
     load_surface,
+    readable_mime_types,
     save_as_name,
     save_document,
     save_document_async,
@@ -118,7 +119,8 @@ def test_image_filters_offers_images_each_format_and_all_files():
 def test_images_filter_includes_gif_and_ico():
     _name, rules = image_filters().get_item(0).to_gvariant().unpack()
     mime_types = {pattern for _kind, pattern in rules}
-    assert mime_types == set(OPEN_MIME_TYPES)
+    assert mime_types == set(readable_mime_types())
+    assert set(readable_mime_types()) >= set(OPEN_MIME_TYPES) - {"image/jxl"}
     assert {"image/gif", "image/vnd.microsoft.icon"} <= mime_types
 
 

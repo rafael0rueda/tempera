@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import os
 from typing import Callable
@@ -35,7 +36,8 @@ FLATTEN_FORMATS = {"jpeg", "bmp"}
 # The formats that ask how good a file to make.
 QUALITY_FORMATS = {"jpeg", "jxl"}
 # Readable image types, for the Open dialog and the desktop file. GIF and ICO
-# open like the rest; GIF just cannot be written back.
+# open like the rest; GIF just cannot be written back. JPEG XL needs a reader
+# GdkPixbuf may not have, which readable_mime_types() leaves it out without.
 OPEN_MIME_TYPES = (
     "image/png",
     "image/jpeg",
@@ -55,6 +57,27 @@ LOAD_CHUNK = 64 * 1024
 # No image that fits on a canvas is anywhere near this big; an uncompressed
 # 8192 × 8192 TIFF, the worst case Tempera can hold, is about 256 MB.
 MAX_FILE_BYTES = 512 * 1024 * 1024
+# How a JPEG XL file starts: bare, or in its container.
+JXL_SIGNATURES = (b"\xff\x0a", b"\x00\x00\x00\x0cJXL \r\n\x87\n")
+
+
+@functools.cache
+def reads_jxl() -> bool:
+    """Whether GdkPixbuf has a reader for JPEG XL: through glycin, as GNOME and
+    the Flatpak have it, or libjxl's own loader. Not every system has either."""
+    return any(
+        each.get_name() == "jxl" or "image/jxl" in each.get_mime_types()
+        for each in GdkPixbuf.Pixbuf.get_formats()
+    )
+
+
+def _unreadable_jxl(start: bytes) -> bool:
+    return start.startswith(JXL_SIGNATURES) and not reads_jxl()
+
+
+def readable_mime_types() -> tuple[str, ...]:
+    """The image types this system can open, for the Open dialog."""
+    return tuple(each for each in OPEN_MIME_TYPES if each != "image/jxl" or reads_jxl())
 
 
 def _filter_formats() -> dict[str, tuple[str, str]]:
@@ -75,7 +98,7 @@ def image_filters(layered_only: bool = False, saving: bool = False) -> Gio.ListS
 
     if not layered_only:
         images = Gtk.FileFilter(name=_("Images"))
-        for mime in OPEN_MIME_TYPES:
+        for mime in readable_mime_types():
             images.add_mime_type(mime)
         store.append(images)
 
@@ -233,6 +256,9 @@ def _decode(file: Gio.File) -> cairo.ImageSurface:
             chunk = stream.read_bytes(LOAD_CHUNK, None)
             if chunk.get_size() == 0:
                 break
+            if read_bytes == 0 and _unreadable_jxl(chunk.get_data()):
+                # Clearer than GdkPixbuf's "Unrecognized image file format".
+                raise image_error(_("This system has no reader for JPEG XL images"))
             # A file can grow, or report a size it does not keep to.
             read_bytes += chunk.get_size()
             loader.write_bytes(chunk)

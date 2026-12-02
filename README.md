@@ -70,7 +70,8 @@ needs `gcc`), and `TEMPERA_NATIVE=off` runs without it.
 Saving as JPEG XL needs a second small helper, built the same way wherever the
 headers of libjxl 0.9 or newer are there (`sudo dnf install libjxl-devel`). Without it,
 JPEG XL files still open, and saving offers the other formats; `TEMPERA_JXL=off` runs
-without it.
+without it. Opening them needs a JPEG XL reader for GdkPixbuf instead: glycin, which
+GNOME and the Flatpak have, or the loader some distributions package from libjxl.
 
 ## Running the tests
 

@@ -237,7 +237,8 @@ a whole canvas of memory: 89 at 4000 × 3000 pixels, 16 at the largest size.
 
 ## Opening and saving
 
-Images open in any format GdkPixbuf reads (PNG, JPEG, JPEG XL, BMP, TIFF, WebP, GIF, ICO…), and
+Images open in any format GdkPixbuf reads (PNG, JPEG, BMP, TIFF, WebP, GIF, ICO…, and
+JPEG XL where the system has a reader for it, as GNOME and the Flatpak do), and
 OpenRaster (`.ora`) with its layers, up to 8192 × 8192 pixels; a larger image is refused with a message rather than loaded, as
 is anything that is not an ordinary file, such as a named pipe. Reading and writing
 happen in the background, with a spinner in the header bar, so a large image or a slow
