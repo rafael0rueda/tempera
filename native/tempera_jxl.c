@@ -65,6 +65,13 @@ write_all (JxlEncoder *encoder, uint8_t **encoded, size_t *encoded_size)
     return 0;
 }
 
+/* Keeping every pixel at libjxl's usual effort, 7, takes up to two seconds on
+ * four cores for a picture this size, 4K, and some seventeen for the largest a
+ * canvas holds. Past it, effort 3 keeps a save to two seconds, for a file some
+ * 10 to 40 percent larger. Losing a little is quick enough at any size as it is. */
+#define LOSSLESS_FULL_EFFORT_PIXELS (3840 * 2160)
+#define LOSSLESS_LARGE_EFFORT 3
+
 static int
 encode (JxlEncoder *encoder, const uint8_t *pixels, int width, int height, int quality,
         uint8_t **encoded, size_t *encoded_size)
@@ -100,6 +107,10 @@ encode (JxlEncoder *encoder, const uint8_t *pixels, int width, int height, int q
     if (lossless) {
         if (JxlEncoderSetFrameLossless (settings, JXL_TRUE) != JXL_ENC_SUCCESS
             || JxlEncoderSetFrameDistance (settings, 0.0f) != JXL_ENC_SUCCESS)
+            return -1;
+        if ((size_t) width * height > LOSSLESS_FULL_EFFORT_PIXELS
+            && JxlEncoderFrameSettingsSetOption (settings, JXL_ENC_FRAME_SETTING_EFFORT,
+                                                 LOSSLESS_LARGE_EFFORT) != JXL_ENC_SUCCESS)
             return -1;
     } else if (JxlEncoderSetFrameDistance (settings, JxlEncoderDistanceFromQuality (quality))
                != JXL_ENC_SUCCESS) {

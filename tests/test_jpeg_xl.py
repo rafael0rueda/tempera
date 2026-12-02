@@ -111,6 +111,16 @@ def test_a_picture_too_big_for_the_first_try_at_the_output_is_written_whole(tmp_
     assert bytes(copy.get_data()) == bytes(document.surface.get_data())
 
 
+
+@needs_helper
+def test_a_picture_larger_than_4k_is_still_kept_exactly_at_quality_100(tmp_path):
+    # Past 3840 × 2160 the helper keeps every pixel with less effort, to stay quick.
+    path = tmp_path / "larger.jxl"
+    document = detailed_document(2900)
+    save_document(document, gio_file(path), quality=100)
+    copy = load_document(gio_file(path)).surface
+    assert bytes(copy.get_data()) == bytes(document.surface.get_data())
+
 # Without the helper
 
 
