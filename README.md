@@ -67,9 +67,10 @@ which a meson build compiles and installs. Tempera works the same without it, so
 source it is optional; `build-aux/build_native.sh` compiles it next to the Python (it
 needs `gcc`), and `TEMPERA_NATIVE=off` runs without it.
 
-Saving as JPEG XL needs a second small helper, built the same way wherever libjxl's
-headers are there (`sudo dnf install libjxl-devel`). Without it, JPEG XL files still
-open, and saving offers the other formats; `TEMPERA_JXL=off` runs without it.
+Saving as JPEG XL needs a second small helper, built the same way wherever the
+headers of libjxl 0.9 or newer are there (`sudo dnf install libjxl-devel`). Without it,
+JPEG XL files still open, and saving offers the other formats; `TEMPERA_JXL=off` runs
+without it.
 
 ## Running the tests
 
