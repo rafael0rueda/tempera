@@ -8,11 +8,12 @@ it, given libjxl to build against), unless TEMPERA_REQUIRE_JXL says it must be
 there. What does not need it, runs without it.
 """
 
+import ctypes
 import os
 
 import cairo
 import pytest
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, GdkPixbuf, Gio, GLib, Gtk
 
 from tempera import jxl
 from tempera.document import Document, new_surface
@@ -120,6 +121,36 @@ def test_a_picture_larger_than_4k_is_still_kept_exactly_at_quality_100(tmp_path)
     save_document(document, gio_file(path), quality=100)
     copy = load_document(gio_file(path)).surface
     assert bytes(copy.get_data()) == bytes(document.surface.get_data())
+
+
+@needs_helper
+def test_a_pixbuf_the_helper_cannot_read_is_not_handed_to_it():
+    # It reads four bytes a pixel: these have three, or rows padded apart.
+    without_alpha = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 64, 64)
+    without_alpha.fill(0xFF0000FF)
+    assert jxl.encode(without_alpha, 100) is None
+    whole = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, 65, 64)
+    whole.fill(0xFF0000FF)
+    rowstride = 65 * 4 + 12
+    padded = GdkPixbuf.Pixbuf.new_from_bytes(
+        GLib.Bytes.new(bytes(rowstride * 64)), GdkPixbuf.Colorspace.RGB, True, 8, 65, 64, rowstride
+    )
+    assert jxl.encode(padded, 100) is None
+    assert jxl.encode(whole, 100) is not None
+
+
+@needs_helper
+def test_the_helper_checks_the_length_of_what_it_is_given():
+    encoded = ctypes.POINTER(ctypes.c_ubyte)()
+    size = ctypes.c_size_t()
+    pixels = bytes(16 * 16 * 3)
+    assert jxl.library.tempera_jxl_encode(
+        pixels, len(pixels), 16, 16, 100, ctypes.byref(encoded), ctypes.byref(size)
+    ) == -1
+    assert jxl.library.tempera_jxl_encode(
+        pixels, len(pixels), 0, 16, 100, ctypes.byref(encoded), ctypes.byref(size)
+    ) == -1
+
 
 # Without the helper
 
