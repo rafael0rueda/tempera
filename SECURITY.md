@@ -29,6 +29,9 @@ Fixes go into the newest release. There are no patch releases for older versions
   a device would otherwise never finish being read), and refuses files far larger than any
   real image. Keeping your system, or the Flatpak runtime, up to date is what keeps the
   decoders themselves current.
+- **Layered files (.ora) are checked as they are unpacked.** Tempera reads only so much
+  of the archive's list of contents, refuses parts that unpack far larger than any layer,
+  and counts the layers and checks each one's size before decoding any of them.
 - **Saved images carry no metadata.** No EXIF, no location, no camera details, even when
   the image you opened had them.
 - **Recent Files** is a list of file names in `~/.config/tempera/`. It follows GNOME's

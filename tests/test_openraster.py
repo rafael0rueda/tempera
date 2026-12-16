@@ -4,6 +4,7 @@
 """Reading and writing OpenRaster, the layered format other paint programs share."""
 
 import io
+import os
 import struct
 import zipfile
 
@@ -156,6 +157,93 @@ def test_a_member_bigger_than_its_limit_is_refused(monkeypatch):
     stack = b"<image w='2' h='2'><stack><layer src='a.png'/></stack></image>"
     with pytest.raises(OpenRasterError):
         read_openraster(archive({"stack.xml": stack, "a.png": png(new_surface(2, 2, RED))}))
+
+
+ONE_LAYER = b"<image w='2' h='2'><stack><layer src='a.png'/></stack></image>"
+
+
+def test_an_archive_listing_far_more_than_a_picture_is_refused_before_it_is_listed():
+    # Each listed member takes memory, however small: millions of empty ones
+    # in a file of a few hundred megabytes would take gigabytes.
+    members = {"stack.xml": ONE_LAYER, "a.png": png(new_surface(2, 2, RED))}
+    members.update((f"empty/{index:06d}", b"") for index in range(25_000))
+    with pytest.raises(OpenRasterError):
+        read_openraster(archive(members))
+
+
+def noise(size: int) -> cairo.ImageSurface:
+    """A picture no compression can make smaller."""
+    stride = cairo.ImageSurface.format_stride_for_width(cairo.FORMAT_ARGB32, size)
+    pixels = bytearray(os.urandom(stride * size))
+    pixels[3::4] = b"\xff" * (len(pixels) // 4)
+    return cairo.ImageSurface.create_for_data(pixels, cairo.FORMAT_ARGB32, size, size, stride)
+
+
+def test_the_limit_on_opening_leaves_reading_the_layers_alone():
+    # Far more than the limit on opening, in one layer read after it.
+    big = png(noise(600))
+    assert len(big) > openraster.MAX_DIRECTORY_BYTES
+    stack = b"<image w='600' h='600'><stack><layer src='a.png'/></stack></image>"
+    _width, _height, layers = read_openraster(archive({"stack.xml": stack, "a.png": big}))
+    assert len(layers) == 1
+
+
+def test_an_archive_with_a_comment_still_opens():
+    # The record at its end is then searched for, through the last 64 KB.
+    stream = archive({"stack.xml": ONE_LAYER, "a.png": png(new_surface(2, 2, RED))})
+    with zipfile.ZipFile(stream, "a") as ora:
+        ora.comment = b"x" * 65535
+    stream.seek(0)
+    _width, _height, layers = read_openraster(stream)
+    assert len(layers) == 1
+
+
+def test_a_zip64_archive_still_opens(monkeypatch):
+    # Its list of members is then found through a second record at its end,
+    # which zipfile writes past 65 535 members, or here past one.
+    monkeypatch.setattr(zipfile, "ZIP_FILECOUNT_LIMIT", 1)
+    stream = archive({"stack.xml": ONE_LAYER, "a.png": png(new_surface(2, 2, RED))})
+    assert b"PK\x06\x06" in stream.getvalue()
+    monkeypatch.undo()
+    _width, _height, layers = read_openraster(stream)
+    assert len(layers) == 1
+
+
+def test_groups_nested_too_deeply_are_refused_with_a_reason():
+    depth = openraster.MAX_GROUP_DEPTH + 1
+    stack = (
+        b"<image w='2' h='2'>" + b"<stack>" * depth + b"<layer src='a.png'/>"
+        + b"</stack>" * depth + b"</image>"
+    )
+    with pytest.raises(OpenRasterError):
+        read_openraster(archive({"stack.xml": stack, "a.png": png(new_surface(2, 2, RED))}))
+
+
+def test_groups_nested_as_deep_as_allowed_still_open():
+    depth = openraster.MAX_GROUP_DEPTH
+    stack = (
+        b"<image w='2' h='2'>" + b"<stack>" * depth + b"<layer src='a.png'/>"
+        + b"</stack>" * depth + b"</image>"
+    )
+    _width, _height, layers = read_openraster(
+        archive({"stack.xml": stack, "a.png": png(new_surface(2, 2, RED))})
+    )
+    assert len(layers) == 1
+
+
+@pytest.mark.parametrize("offset", ["9" * 400, "-" + "9" * 400, "8192", "-8193"])
+def test_a_layer_placed_far_off_the_canvas_opens_empty(offset):
+    stack = (
+        b"<image w='4' h='4'><stack><layer src='a.png' x='" + offset.encode()
+        + b"' y='1'/></stack></image>"
+    )
+    lost = []
+    _width, _height, layers = read_openraster(
+        archive({"stack.xml": stack, "a.png": png(new_surface(4, 4, RED))}), lost
+    )
+    surface = layers[0].surface
+    assert all(pixel_at(surface, x, y) == (0, 0, 0, 0) for x in range(4) for y in range(4))
+    assert lost == ["overhang"]
 
 
 def test_a_layer_of_its_own_writes_and_reads_back():
