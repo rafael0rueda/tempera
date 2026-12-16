@@ -37,6 +37,11 @@ THUMBNAIL_SIZE = 256
 MAX_STACK_BYTES = 1024 * 1024
 # One layer's PNG, however it was compressed.
 MAX_LAYER_BYTES = 512 * 1024 * 1024
+# What opening the archive may read: the record at its end, found within the
+# last 64 KB, and its list of members. A hundred layers list in a few kilobytes.
+MAX_DIRECTORY_BYTES = 1024 * 1024
+# Groups inside groups: far deeper than any program makes them.
+MAX_GROUP_DEPTH = 64
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -46,6 +51,31 @@ BLENDING, GROUPS, OVERHANG = "blending", "groups", "overhang"
 
 class OpenRasterError(Exception):
     """A file that is not OpenRaster, or not one Tempera can open."""
+
+
+class _Opening:
+    """A stream zipfile may read only so much of while it opens an archive.
+
+    Opening reads the list of every member, and each one listed takes memory
+    however small it is: a file of a few hundred megabytes listing millions of
+    empty members would take gigabytes before any other check is made. Each
+    read is counted before it is made, so no more than `budget` is ever asked
+    for; once the archive is open, `budget` is None and reads go on unchecked.
+    """
+
+    def __init__(self, stream, budget: int):
+        self._stream = stream
+        self.budget: int | None = budget
+
+    def read(self, size: int | None = -1) -> bytes:
+        if self.budget is not None:
+            if size is None or size < 0 or size > self.budget:
+                raise OpenRasterError(_("The file lists far more than a picture holds"))
+            self.budget -= size
+        return self._stream.read(size)
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
 
 
 def _png(surface: cairo.ImageSurface) -> bytes:
@@ -156,7 +186,15 @@ def _number(value: str | None, fallback: float, kind=float):
 
 
 def _layers_in(
-    element, x: int, y: int, opacity: float, visible: bool, found: list, limit: int, lost: list
+    element,
+    x: int,
+    y: int,
+    opacity: float,
+    visible: bool,
+    found: list,
+    limit: int,
+    lost: list,
+    depth: int = 1,
 ) -> None:
     """Every layer inside a stack, top first, with the offsets, opacity and visibility
     of the stacks around it carried down.
@@ -164,6 +202,8 @@ def _layers_in(
     What Tempera has no place for is named in `lost`: how a layer blends with
     those beneath it, other than lying over them, and layers kept in groups.
     """
+    if depth > MAX_GROUP_DEPTH:
+        raise OpenRasterError(_("The file's groups are nested too deeply"))
     for child in element:
         if child.get("composite-op", "svg:src-over") != "svg:src-over" and BLENDING not in lost:
             lost.append(BLENDING)
@@ -174,7 +214,9 @@ def _layers_in(
         child_opacity = opacity * max(0.0, min(_number(child.get("opacity"), 1.0), 1.0))
         child_visible = visible and child.get("visibility", "visible") != "hidden"
         if child.tag == "stack":
-            _layers_in(child, child_x, child_y, child_opacity, child_visible, found, limit, lost)
+            _layers_in(
+                child, child_x, child_y, child_opacity, child_visible, found, limit, lost, depth + 1
+            )
         elif child.tag == "layer" and child.get("src"):
             found.append((child, child_x, child_y, child_opacity, child_visible))
         if len(found) > limit:
@@ -207,10 +249,12 @@ def read_openraster(stream, lost: list[str] | None = None) -> tuple[int, int, li
     BLENDING, GROUPS, or OVERHANG for pixels beyond the edge of the canvas.
     """
     lost = [] if lost is None else lost
+    opening = _Opening(stream, MAX_DIRECTORY_BYTES)
     try:
-        archive = zipfile.ZipFile(stream)
+        archive = zipfile.ZipFile(opening)
     except (zipfile.BadZipFile, OSError, EOFError):
         raise OpenRasterError(_("The file is not an OpenRaster image")) from None
+    opening.budget = None
     with archive:
         try:
             image = ElementTree.fromstring(_read_member(archive, "stack.xml", MAX_STACK_BYTES))
@@ -232,6 +276,11 @@ def read_openraster(stream, lost: list[str] | None = None) -> tuple[int, int, li
         for element, x, y, opacity, visible in reversed(found):
             source = element.get("src")
             pixels = _decode_png(_read_member(archive, source, MAX_LAYER_BYTES), source)
+            # A layer this far out is wholly off the canvas, as it is nearer in:
+            # brought nearer, it shows the same nothing, and cairo can take the
+            # number, which a file can make as long as it likes.
+            x = max(-MAX_SIZE, min(x, MAX_SIZE))
+            y = max(-MAX_SIZE, min(y, MAX_SIZE))
             # Each layer covers the whole canvas here, wherever it sat in the file.
             reaches_past = (
                 x < 0 or y < 0 or x + pixels.get_width() > width or y + pixels.get_height() > height
