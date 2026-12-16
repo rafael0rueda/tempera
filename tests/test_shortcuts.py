@@ -51,10 +51,11 @@ def test_defaults_keep_the_keys_tempera_has_always_had():
         "window.close": ["<Control>w"],
         "win.pick-from-screen": [],
     }
+    # Each one listed, so that it can be given a key, even one with none to start with.
+    for action in expected:
+        assert action in shortcuts.SHORTCUTS, action
     for action, keys in expected.items():
         assert shortcuts.keys_for(action) == keys
-    # Listed, so that it can be given a key, though it has none to start with.
-    assert "win.pick-from-screen" in shortcuts.SHORTCUTS
 
 
 def test_default_keys_are_unique_and_usable():
