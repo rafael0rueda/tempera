@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 project('tempera',
-  version: '2.1.3',
+  version: '2.2.0',
   meson_version: '>= 0.62.0',
   default_options: ['c_std=c11', 'warning_level=2'],
 )
