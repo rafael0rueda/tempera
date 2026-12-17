@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-
 from gi.repository import Gdk, GLib, Graphene, Gtk
 
 from ..interface_size import scaled

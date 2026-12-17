@@ -6,9 +6,9 @@ from dataclasses import replace
 from gi.repository import Gdk
 
 from tempera.canvas import CUT_OFF_MESSAGE, Canvas, FloatingPaste
-from tempera.selection import Selection
 from tempera.color import ColorState
 from tempera.document import MAX_SIZE, Document, new_surface
+from tempera.selection import Selection
 
 from driving import FakeGesture
 from pixels import paint_pixel, pixel_at

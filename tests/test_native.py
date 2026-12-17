@@ -13,10 +13,9 @@ import random
 
 import cairo
 import pytest
-
-from tempera import native, selection as selection_module
 from gi.repository import Gdk
 
+from tempera import native, selection as selection_module
 from tempera.document import copy_surface, new_surface
 from tempera.selection import EDGE_TILE, Selection
 from tempera.tools.fill import flood_fill

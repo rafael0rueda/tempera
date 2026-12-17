@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 
-from tempera.canvas import fit_zoom, ZOOM_MAX, ZOOM_MIN, ZOOM_PRESETS, Canvas
+from tempera.canvas import ZOOM_MAX, ZOOM_MIN, ZOOM_PRESETS, Canvas, fit_zoom
 from tempera.color import ColorState
 from tempera.document import Document, new_surface
 

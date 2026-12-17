@@ -391,7 +391,7 @@ class Selection:
         then traced a view at a time, as it is drawn."""
         if self._tiled:
             return
-        self._edge_bands
+        self._edge_bands  # noqa: B018 - read for what working it out leaves cached
 
     def contains(self, x: float, y: float) -> bool:
         if not (self.x <= x <= self.x + self.width and self.y <= y <= self.y + self.height):

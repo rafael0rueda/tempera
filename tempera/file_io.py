@@ -15,8 +15,8 @@ from . import jxl
 from .background import run_in_background
 from .document import MAX_SIZE, Document, Layer, flatten, new_surface
 from .i18n import _
-from .pixbufs import pixbuf_from_surface, surface_from_pixbuf
 from .openraster import OpenRasterError, read_openraster, write_openraster
+from .pixbufs import pixbuf_from_surface, surface_from_pixbuf
 
 EXTENSION_FORMATS = {
     ".png": "png",

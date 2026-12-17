@@ -55,7 +55,7 @@ def test_every_shipped_icon_draws_something():
     """GTK skips what it cannot render, such as a dot drawn as a zero-length stroke,
     and would show an empty button rather than complain."""
     gi.require_version("Gsk", "4.0")
-    from gi.repository import Gdk, Gio, Gsk, Graphene, Gtk
+    from gi.repository import Gdk, Gio, Graphene, Gsk, Gtk
 
     Gtk.init()
     display = Gdk.Display.get_default()

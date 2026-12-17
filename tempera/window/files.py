@@ -11,7 +11,6 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import interface_size, printing
 from ..document import Document
-from ..i18n import _
 from ..file_io import (
     LAYERED_FORMAT,
     QUALITY_FORMATS,
@@ -25,6 +24,7 @@ from ..file_io import (
     save_document_async,
     with_default_extension,
 )
+from ..i18n import _
 from ..openraster import BLENDING, GROUPS, OVERHANG
 from ..recent_files import clear_recent, forget_recent, load_recent, remember_recent
 from ..settings import load_setting, save_settings

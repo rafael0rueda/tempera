@@ -23,7 +23,6 @@ from .recent_files import remember_recent  # noqa: E402
 from .settings import load_setting, migrate_old_config  # noqa: E402
 from .window import TemperaWindow  # noqa: E402
 
-
 WEBSITE = "https://github.com/rafael0rueda/tempera"
 ISSUES = WEBSITE + "/issues"
 # The guide as it was for this version, not as it has become since.

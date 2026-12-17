@@ -7,7 +7,6 @@ from gi.repository import Gdk
 from ..i18n import _
 from .base import FreehandTool, ToolContext
 
-
 TRANSPARENT = Gdk.RGBA()
 TRANSPARENT.parse("rgba(0,0,0,0)")
 

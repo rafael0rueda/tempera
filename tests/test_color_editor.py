@@ -10,8 +10,7 @@ from tempera import color_editor
 from tempera.color import ColorState, rgba
 from tempera.color_editor import MAX_CUSTOM_COLORS, ColorEditor, parse_hex, to_hex
 from tempera.screen_color import color_from_results, pick_on, request_path
-from tempera.window import TemperaWindow
-from tempera.window import window as window_module
+from tempera.window import TemperaWindow, window as window_module
 
 
 def channels(color):

@@ -8,7 +8,15 @@ import math
 import cairo
 
 from ..i18n import _
-from .base import Tool, distance_to_segment, paint_shape, prepare, set_source, snap_45, stroke_outline
+from .base import (
+    Tool,
+    distance_to_segment,
+    paint_shape,
+    prepare,
+    set_source,
+    snap_45,
+    stroke_outline,
+)
 
 
 class PolygonTool(Tool):

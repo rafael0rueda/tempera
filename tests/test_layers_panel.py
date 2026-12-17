@@ -4,10 +4,9 @@
 """The layers panel, and the layer actions in the window."""
 
 import pytest
-from gi.repository import Adw, Gio, GLib
+from gi.repository import Adw, Gio
 
-from tempera import recent_files, settings
-from tempera import document as document_module
+from tempera import document as document_module, recent_files, settings
 from tempera.document import Document, new_surface
 from tempera.file_io import save_as_name, with_default_extension
 from tempera.window import TemperaWindow

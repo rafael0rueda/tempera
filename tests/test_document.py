@@ -7,8 +7,8 @@ from tempera import document as document_module
 from tempera.document import (
     MAX_SIZE,
     MAX_UNDO,
-    changed_rect,
     Document,
+    changed_rect,
     copy_surface,
     crop_surface,
     new_surface,
