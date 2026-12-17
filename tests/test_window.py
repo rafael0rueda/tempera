@@ -3,7 +3,7 @@
 
 
 import pytest
-from gi.repository import Adw, Gdk, Gio, GdkPixbuf, GLib, Gtk
+from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk
 
 from tempera import recent_files, settings, shortcuts
 from tempera.color import rgba

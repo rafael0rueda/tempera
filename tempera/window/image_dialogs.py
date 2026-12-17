@@ -12,7 +12,6 @@ from ..document import MAX_SIZE, TRANSPARENT, WHITE, Document, new_surface
 from ..i18n import _
 
 
-
 def scaled_side(original: int, percent: float) -> int:
     """One side of the image at a percentage of its size, within what a canvas can hold."""
     return max(1, min(round(original * percent / 100), MAX_SIZE))

@@ -8,9 +8,9 @@ from typing import Callable
 import cairo
 from gi.repository import Gdk, Gio, GLib, GObject
 
-from .pixbufs import pixbuf_from_texture, surface_from_pixbuf
-from .i18n import _
 from .file_io import check_image_size, load_surface
+from .i18n import _
+from .pixbufs import pixbuf_from_texture, surface_from_pixbuf
 
 NO_IMAGE = _("No image in the clipboard")
 

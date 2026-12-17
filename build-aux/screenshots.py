@@ -175,8 +175,7 @@ def take_one(name: str) -> int:
     import cairo
     from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk
 
-    from tempera import document as document_module
-    from tempera import settings
+    from tempera import document as document_module, settings
     from tempera.color import rgba
     from tempera.main import TemperaApplication
 

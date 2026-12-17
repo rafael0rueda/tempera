@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-
 import cairo
 
 from ..selection import Selection

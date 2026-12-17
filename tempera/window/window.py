@@ -5,9 +5,8 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import weakref
+from dataclasses import replace
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
@@ -16,9 +15,9 @@ from ..canvas import PIXEL_GRID_ZOOM, Canvas
 from ..color import ColorBar, ColorState
 from ..document import DEFAULT_HEIGHT, DEFAULT_WIDTH, Document
 from ..i18n import _
-from ..settings import load_palette_position, save_settings
 from ..preferences import PreferencesDialog
 from ..screen_color import pick_screen_color
+from ..settings import load_palette_position, save_settings
 from ..shortcuts_dialog import ShortcutsDialog
 from ..text import ALIGNMENTS, TEXT_SWITCHES
 from ..tools import DEFAULT_SHAPE, SHAPE_IDS, SHAPES_TOOL_ID

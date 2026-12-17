@@ -90,7 +90,15 @@ From a meson build directory, `meson test -C builddir` runs the same suite.
 The tests that hold the C helper and the Python to the same answers are skipped until
 the helper is built; set `TEMPERA_REQUIRE_NATIVE=1` to have its absence fail instead.
 
-GitHub Actions runs the same suite on Fedora for every push and pull request,
+`ruff check` looks for undefined or unused names, likely bugs and imports out of order,
+as [ruff.toml](ruff.toml) sets out; `ruff check --fix` puts the order right by itself.
+
+```
+sudo dnf install ruff
+ruff check
+```
+
+GitHub Actions runs ruff and the same suite on Fedora for every push and pull request,
 validates the desktop entry and metainfo, and builds the Flatpak
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 

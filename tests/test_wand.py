@@ -7,10 +7,10 @@ import cairo
 import pytest
 from gi.repository import GLib
 
+from tempera import selection as selection_module
 from tempera.canvas import Canvas, pointer
 from tempera.color import ColorState
 from tempera.document import Document, new_surface
-from tempera import selection as selection_module
 from tempera.selection import Selection
 from tempera.tools.wand import MagicWandTool
 from tempera.window import TemperaWindow

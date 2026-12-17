@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from tempera.canvas import Canvas
-from tempera.selection import Selection
 from tempera.color import ColorState
 from tempera.document import Document, new_surface
+from tempera.selection import Selection
 
 from pixels import paint_pixel, pixel_at
 

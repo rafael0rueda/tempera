@@ -4,11 +4,16 @@
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 from gi.repository import Gdk, GObject, Graphene, Gsk, Gtk
 
 from . import interface_size
 from .i18n import _
+
+if TYPE_CHECKING:
+    # Imported where it is used: the editor is built from this module's swatches.
+    from .color_editor import ColorEditor
 
 # The GNOME palette, twenty colours with no two alike. Named, because a swatch
 # a screen reader can only call "#c01c28" is no use.

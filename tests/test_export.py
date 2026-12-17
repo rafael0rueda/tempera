@@ -5,7 +5,7 @@
 
 
 import cairo
-from gi.repository import Adw, Gio, GLib
+from gi.repository import Adw, Gio
 
 from tempera import shortcuts
 from tempera.document import Document, new_surface

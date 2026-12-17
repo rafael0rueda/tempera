@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Rafael Rueda
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# `ruff check` runs in CI. It looks for mistakes rather than taste: names that
+# are not defined or not used, the usual bugs, and the order of imports, which
+# `ruff check --fix` puts right by itself. The code is not run through
+# `ruff format`.
+
+line-length = 100
+
+[lint]
+select = [
+    "F", # Pyflakes: undefined names, unused imports and variables
+    "B", # flake8-bugbear: likely bugs
+    "I", # isort: the order of imports
+]
+ignore = [
+    # zip() pairing lists of different lengths is how several loops here walk a
+    # shape's points against the next ones.
+    "B905",
+]
+
+[lint.isort]
+combine-as-imports = true
+known-first-party = ["tempera"]
+# The tests' own helpers, after Tempera's imports.
+known-local-folder = ["pixels", "driving"]
